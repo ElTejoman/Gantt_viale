@@ -8,7 +8,7 @@
 //   node scripts/leer_logs.mjs --sin-tarea -> lista lo que no se pudo asignar (para afinar reglas)
 
 import { readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -74,16 +74,39 @@ function leerCommits(clave, repo, desde, ignorar) {
   return items;
 }
 
+// "archivo" admite un '*' como carpeta (docs/modulos/*/CAMBIOS.md): se lee cada archivo que exista y el
+// nombre de la carpeta pasa a ser la sección de sus líneas. "seccion" en la fuente fija la sección de todo el archivo.
+function expandirBitacora(b, repo) {
+  const partes = b.archivo.split('/');
+  const i = partes.indexOf('*');
+  if (i === -1) {
+    const ruta = path.join(repo.ruta, b.archivo);
+    return existsSync(ruta) ? [{ ruta, seccion: b.seccion || null }] : [];
+  }
+  const base = path.join(repo.ruta, ...partes.slice(0, i));
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_'))
+    .map((d) => ({ ruta: path.join(base, d.name, ...partes.slice(i + 1)), seccion: d.name }))
+    .filter((x) => existsSync(x.ruta));
+}
+
 async function leerBitacora(b, repo, desde) {
-  const ruta = path.join(repo.ruta, b.archivo);
-  if (!existsSync(ruta)) return [];
+  const archivos = expandirBitacora(b, repo);
+  if (!archivos.length) throw new Error(`${repo.nombre}: no se encontró la bitácora ${b.archivo} (¿se movió?)`);
+  const items = [];
+  for (const a of archivos) items.push(...(await leerArchivoBitacora(b, a, desde)));
+  return items;
+}
+
+async function leerArchivoBitacora(b, { ruta, seccion: seccionFija }, desde) {
   const lineas = (await readFile(ruta, 'utf8')).split(/\r?\n/);
   const items = [];
-  let seccion = '';
+  let seccion = seccionFija || '';
   lineas.forEach((linea, n) => {
     if (b.formato === 'lista-por-seccion') {
       const h = linea.match(/^##\s+(.+)$/);
-      if (h) return void (seccion = h[1].trim());
+      if (h) return void (seccion = seccionFija || h[1].trim());
       const m = linea.match(/^-\s+(\d{4}-\d{2}-\d{2})\s+(🟢|🟡|⚪)?\s*(.+)$/u);
       if (!m || m[1] < desde) return;
       items.push({ clave: `${b.repo}:b:${m[1]}:${sinTildes(m[3]).slice(0, 80)}`, tipo: 'bitacora', repo: b.repo, fecha: m[1], estado: ESTADO_EMOJI[m[2]] || null, seccion, asunto: m[3], texto: limpiar(m[3]), linea: n + 1 });
@@ -176,9 +199,13 @@ export async function leerLogs({ marcarVistos = true } = {}) {
     }
   }
   for (const b of fuentes.bitacoras || []) {
-    const bi = await leerBitacora(b, fuentes.repos[b.repo], fuentes.desde);
-    items.push(...bi);
-    resumenFuentes[b.repo].bitacora += bi.length;
+    try {
+      const bi = await leerBitacora(b, fuentes.repos[b.repo], fuentes.desde);
+      items.push(...bi);
+      resumenFuentes[b.repo].bitacora += bi.length;
+    } catch (e) {
+      errores.push(e.message);
+    }
   }
   if (fuentes.pipeline) {
     const pi = await leerPipeline(fuentes.pipeline, fuentes.repos[fuentes.pipeline.repo], fuentes.desde);
