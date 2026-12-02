@@ -19,6 +19,7 @@ const ITERACIONES = 310000;
 
 const ESTADOS = ['pendiente', 'en_curso', 'bloqueada', 'terminada'];
 const TIPOS = ['tarea', 'continua', 'recurrente'];
+const VENCE = ['fin-de-mes', 'primer-dia-habil'];
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 async function leerPassword() {
@@ -71,6 +72,7 @@ function validar(datos) {
       }
       if (t.estado && !ESTADOS.includes(t.estado)) errores.push(`${c}: estado "${t.estado}" no es uno de ${ESTADOS.join(', ')}`);
       if (t.tipo && !TIPOS.includes(t.tipo)) errores.push(`${c}: tipo "${t.tipo}" no es uno de ${TIPOS.join(', ')}`);
+      if (t.vence && (t.tipo !== 'recurrente' || !VENCE.includes(t.vence))) errores.push(`${c}: "vence" solo va en tareas recurrentes y es uno de ${VENCE.join(', ')}`);
       if (t.avance != null && (typeof t.avance !== 'number' || t.avance < 0 || t.avance > 100)) errores.push(`${c}: "avance" debe ser un número entre 0 y 100`);
       if (t.conteo && !(t.conteo.total > 0 && t.conteo.hecho >= 0 && t.conteo.hecho <= t.conteo.total)) errores.push(`${c}: "conteo" inválido`);
       if (t.checklist && !Array.isArray(t.checklist)) errores.push(`${c}: "checklist" debe ser una lista`);

@@ -1,5 +1,5 @@
 import { VistaGantt, FILA } from './gantt.js';
-import { ESTADOS, TIPOS, FILTROS, construirFilas, contar, fmt, fmtRango, textoDesvio } from './datos.js';
+import { ESTADOS, FILTROS, textoTipo, construirFilas, contar, fmt, fmtRango, textoDesvio } from './datos.js';
 import { iconos } from './iconos.js';
 
 const $ = (s) => document.querySelector(s);
@@ -168,7 +168,7 @@ export function iniciarApp(datos) {
       const t = fila.tarea;
       html = `<p class="tt-eyebrow">${esc(t.proyectoNombre)}</p><p class="tt-nombre">${esc(t.nombre)}</p>
         <p class="tt-linea">${fmtRango(t.inicio, t.fin)} · ${t.habiles} días hábiles</p>
-        <p class="tt-linea">${icoEstado(t.estado)}${ESTADOS[t.estado]}${t.tipo === 'tarea' ? ` · ${t.avance}%` : ` · ${TIPOS[t.tipo]}`}</p>
+        <p class="tt-linea">${icoEstado(t.estado)}${ESTADOS[t.estado]}${t.tipo === 'tarea' ? ` · ${t.avance}%` : ` · ${textoTipo(t)}`}</p>
         ${t.atrasada ? `<p class="tt-linea tt-atraso">${icoAtraso}Atrasada ${t.diasAtraso} ${t.diasAtraso === 1 ? 'día' : 'días'}</p>` : ''}
         ${t.beneficiaNombres.length ? `<p class="tt-linea">Para: ${esc(t.beneficiaNombres.join(', '))}</p>` : ''}
         ${t.plan ? `<p class="tt-linea">Plan original: ${fmtRango(t.plan.inicio, t.plan.fin)}</p><p class="tt-linea">${textoDesvio(t)}</p>` : ''}
@@ -258,7 +258,7 @@ export function iniciarApp(datos) {
         <div><dt>Inicio</dt><dd>${fmt(t.inicio, true)}</dd></div>
         <div><dt>Fin</dt><dd>${fmt(t.fin, true)}</dd></div>
         <div><dt>Duración</dt><dd>${t.habiles} días hábiles</dd></div>
-        <div><dt>Tipo</dt><dd>${TIPOS[t.tipo]}</dd></div>
+        <div><dt>Tipo</dt><dd>${textoTipo(t)}</dd></div>
         ${t.beneficiaNombres.length ? `<div><dt>Para</dt><dd>${esc(t.beneficiaNombres.join(', '))}</dd></div>` : ''}
       </dl>
       ${t.tentativa ? '<p class="nota-tentativa"><span class="trama"></span>Las fechas son tentativas y pueden ajustarse.</p>' : ''}

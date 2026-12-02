@@ -18,6 +18,13 @@ export const TIPOS = {
   recurrente: 'Mensual · fin de mes',
 };
 
+// Cuándo vence cada mes una tarea recurrente (campo opcional "vence"; por defecto, fin de mes).
+export const VENCE = {
+  'fin-de-mes': 'Mensual · fin de mes',
+  'primer-dia-habil': 'Mensual · primer día hábil',
+};
+export const textoTipo = (t) => (t.tipo === 'recurrente' ? VENCE[t.vence] || VENCE['fin-de-mes'] : TIPOS[t.tipo]);
+
 export const aDia = (s) => {
   const [y, m, d] = s.split('-').map(Number);
   return Math.round(Date.UTC(y, m - 1, d) / DIA_MS);
@@ -64,6 +71,22 @@ function finesDeMes(a, b) {
     const ultimo = sumarMeses(m, 1) - 1;
     if (ultimo > b) break;
     if (ultimo >= a) out.push(ultimo);
+  }
+  return out;
+}
+
+// Feriados nacionales de Perú que caen a inicio de mes (1 de enero, 1 de mayo y 1 de noviembre).
+const esFeriadoInicioMes = (n) => {
+  const d = deDia(n);
+  return d.getUTCDate() === 1 && [0, 4, 10].includes(d.getUTCMonth());
+};
+
+function primerosHabiles(a, b) {
+  const out = [];
+  for (let m = inicioMes(a); m <= b; m = sumarMeses(m, 1)) {
+    let d = m;
+    while (diaSemana(d) === 0 || diaSemana(d) === 6 || esFeriadoInicioMes(d)) d++;
+    if (d >= a && d <= b) out.push(d);
   }
   return out;
 }
@@ -132,7 +155,7 @@ export function normalizar(raw, diaHoy) {
         atrasada,
         diasAtraso: atrasada ? diaHoy - fin : 0,
         proxima: conPlazo && estado !== 'terminada' && fin >= diaHoy && fin <= diaHoy + 7,
-        marcas: tipo === 'recurrente' ? finesDeMes(inicio, fin) : [],
+        marcas: tipo === 'recurrente' ? (t.vence === 'primer-dia-habil' ? primerosHabiles : finesDeMes)(inicio, fin) : [],
         actualizaciones: [...(t.actualizaciones || [])]
           .map((a) => ({ ...a, dia: aDia(a.fecha) }))
           .sort((x, y) => y.dia - x.dia),
