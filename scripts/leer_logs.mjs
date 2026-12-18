@@ -111,9 +111,10 @@ async function leerArchivoBitacora(b, { ruta, seccion: seccionFija }, desde) {
       if (!m || m[1] < desde) return;
       items.push({ clave: `${b.repo}:b:${m[1]}:${sinTildes(m[3]).slice(0, 80)}`, tipo: 'bitacora', repo: b.repo, fecha: m[1], estado: ESTADO_EMOJI[m[2]] || null, seccion, asunto: m[3], texto: limpiar(m[3]), linea: n + 1 });
     } else {
-      const m = linea.match(/^##\s+(\d{4}-\d{2}-\d{2})(?:\/\d+)?\s+[—-]\s+(.+)$/);
+      // "## 2026-12-16 — Título" (Api) o "## 2026-12-18 · Título" (Trazo).
+      const m = linea.match(/^##\s+(\d{4}-\d{2}-\d{2})(?:\/\d+)?\s+[—·-]\s+(.+)$/);
       if (!m || m[1] < desde) return;
-      items.push({ clave: `${b.repo}:b:${m[1]}:${sinTildes(m[2]).slice(0, 80)}`, tipo: 'bitacora', repo: b.repo, fecha: m[1], estado: null, seccion: 'api', asunto: m[2], texto: limpiar(m[2]), linea: n + 1 });
+      items.push({ clave: `${b.repo}:b:${m[1]}:${sinTildes(m[2]).slice(0, 80)}`, tipo: 'bitacora', repo: b.repo, fecha: m[1], estado: null, seccion: seccionFija || 'api', asunto: m[2], texto: limpiar(m[2]), linea: n + 1 });
     }
   });
   return items;
